@@ -15,13 +15,23 @@ void app_main(void)
 
     printf("Buzzer inicializado!\n");
 
-    erro = buzz_play_note(&a, NOTE_C, 4, 3);
-    printf("frequencia %f\n", buzz_note_freq(NOTE_C, 4));
+    melody_t escala[8] = {
+        {NOTE_C, 4, 1},
+        {NOTE_D, 4, 1},
+        {NOTE_E, 4, 1},
+        {NOTE_F, 4, 1},
+        {NOTE_G, 4, 1},
+        {NOTE_A, 4, 1},
+        {NOTE_B, 4, 1},
+        {PAUSE, 0, 10}
+    };
+
+    erro = buzz_play_melody(&a, escala, 8);
 
     if (erro != ESP_OK) {
         printf("Erro ao tocar a nota: %d\n", erro);
-    }
-
+    }  
+    
     printf("Teste finalizado!\n");
 
 }

@@ -108,8 +108,9 @@ esp_err_t buzz_play_melody (buzz_t *bz, melody_t *m, uint32_t quant) {
     for (uint32_t i = 0; i < quant; i++) {
         esp_err_t err = buzz_play_note(bz,m[i].n, m[i].oitave, m[i].duration_s);
         if (err != ESP_OK){
+            printf("Erro ao tocar a nota: %d\n", err);
             return err;
         }
     }
-
+    return ESP_OK;
 }

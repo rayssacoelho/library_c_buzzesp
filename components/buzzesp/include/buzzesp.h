@@ -38,4 +38,6 @@ float buzz_note_freq (note_t note, uint8_t oitave);
 
 esp_err_t buzz_play_note (buzz_t *bz, note_t note, uint8_t oitave, float duration_s);
 
+esp_err_t buzz_play_melody (buzz_t *bz, melody_t *m, uint32_t quant);
+
 
