@@ -15,14 +15,20 @@ typedef struct {
 typedef enum {
     NOTE_C, NOTE_CS, NOTE_DB, NOTE_D, NOTE_DS, NOTE_EB, NOTE_E,
     NOTE_F, NOTE_FS, NOTE_GB, NOTE_G, NOTE_GS, NOTE_AB, NOTE_A,
-    NOTE_AS, NOTE_BB, NOTE_B
+    NOTE_AS, NOTE_BB, NOTE_B, PAUSE
 } note_t;
 
-static const float freq_notes[17] = {
+static const float freq_notes[18] = {
     261.63, 277.18, 277.18, 293.66, 311.13, 311.13, 329.63,
     349.23, 369.99, 369.99, 392.00, 415.30, 415.30, 440.00, 
-    466.16, 466.16, 493.88
+    466.16, 466.16, 493.88, 0.0
 };
+
+typedef struct {
+    note_t n;
+    uint8_t oitave;
+    float duration_s;
+} melody_t;
 
 esp_err_t buzz_init (buzz_t * bz);
 

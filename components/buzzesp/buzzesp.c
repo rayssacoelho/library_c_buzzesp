@@ -3,6 +3,7 @@
 #include "freertos/task.h"
 
 
+
 void delay_ms (float duration_s) {
 
     vTaskDelay(pdMS_TO_TICKS(duration_s*1000)); 
@@ -101,3 +102,14 @@ esp_err_t buzz_play_note (buzz_t *bz, note_t note, uint8_t oitave, float duratio
     return buzz_stop(bz);
 }
 
+esp_err_t buzz_play_melody (buzz_t *bz, melody_t *m, uint32_t quant) {
+
+    CHECK_INIT(bz);
+    for (uint32_t i = 0; i < quant; i++) {
+        esp_err_t err = buzz_play_note(bz,m[i].n, m[i].oitave, m[i].duration_s);
+        if (err != ESP_OK){
+            return err;
+        }
+    }
+
+}
