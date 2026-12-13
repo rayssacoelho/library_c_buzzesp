@@ -27,23 +27,23 @@ enum {
 typedef struct {
     note_t note;
     uint8_t octave;
-    float duration_s;
+    float duration_ms;
 } melody_t;
 
 esp_err_t buzz_init (buzz_t * bz);
 
 esp_err_t buzz_stop (buzz_t *bz);
 
-esp_err_t buzz_pause (buzz_t *bz, float duration_s);
+esp_err_t buzz_pause (buzz_t *bz, uint32_t duration_s);
 
 float buzz_note_freq (note_t note, uint8_t octave);
 
-esp_err_t buzz_play_freq (buzz_t *bz, float freq, float duration_s);
+esp_err_t buzz_play_freq (buzz_t *bz, float freq, uint32_t duration_s);
 
-esp_err_t buzz_play_note (buzz_t *bz, note_t note, uint8_t octave, float duration_s);
+esp_err_t buzz_play_note (buzz_t *bz, note_t note, uint8_t octave, uint32_t duration_s);
 
 esp_err_t buzz_play_melody (buzz_t *bz, melody_t *melody, uint32_t count);
 
-esp_err_t buzz_beep (buzz_t *bz, float freq, float on_s, float off_s, uint8_t times);
+esp_err_t buzz_beep (buzz_t *bz, float freq, uint32_t on_s, uint32_t off_s, uint8_t times);
 
 #endif /* not BUZZESP_H */
