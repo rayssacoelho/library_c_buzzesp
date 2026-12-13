@@ -4,7 +4,7 @@
 
 void app_main(void)
 {
-    buzz_t a = {.gpio = 14,.timer = LEDC_TIMER_0, .channel = LEDC_CHANNEL_0};
+    buzz_t a = {.gpio = 99,.timer = LEDC_TIMER_0, .channel = LEDC_CHANNEL_0};
     
     esp_err_t erro = buzz_init(&a);
 
