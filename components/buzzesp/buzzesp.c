@@ -1,6 +1,7 @@
 #include "buzzesp.h"
 #include <stdio.h>
 #include <stddef.h>
+#include <math.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
@@ -64,23 +65,15 @@ esp_err_t buzz_stop (buzz_t *bz){
 
 }
 
-float buzz_note_freq (note_t note, uint8_t octave) {
-    
-    if (note > 16 || note < 0) { 
+float buzz_note_freq (note_t note, uint8_t octave) 
+{
+    if (note == PAUSE)
         return 0;
-    }
-    float f = freq_notes[note];
-    if (octave < 4) {
-        for (int i = 4; i > octave; i--) {
-            f = f / 2;
-        }
-    }
-    if (octave > 4) {
-        for (int j = 4; j < octave; j++) {
-            f = f * 2;
-        }
-    }
-    return f;
+    
+    if (note > PAUSE || octave > BUZZ_MAX_OCTAVE)
+        return -1;
+
+    return ldexpf(freq_notes[note], octave - 4);
 }
 
 int volume_duty = 512;
