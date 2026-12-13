@@ -20,6 +20,9 @@ typedef enum {
     NOTE_AS, NOTE_BB, NOTE_B, PAUSE
 } note_t;
 
+enum {
+    BUZZ_MAX_OCTAVE = 8
+};
 
 typedef struct {
     note_t note;

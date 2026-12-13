@@ -5,6 +5,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 
+
 static const float freq_notes[18] = {
     261.63, 277.18, 277.18, 293.66, 311.13, 311.13, 329.63,
     349.23, 369.99, 369.99, 392.00, 415.30, 415.30, 440.00, 
@@ -76,28 +77,27 @@ float buzz_note_freq (note_t note, uint8_t octave)
     return ldexpf(freq_notes[note], octave - 4);
 }
 
-int volume_duty = 512;
-
-/*void buzz_set_volume (buzz_t *bz, int v){
-    volume_duty = 1024 * (v/100);
-}*/
-
-esp_err_t buzz_play_note (buzz_t *bz, note_t note, uint8_t octave, float duration_s) {
-
+esp_err_t buzz_play_freq (buzz_t *bz, float freq, float duration_s)
+{
     CHECK_INIT(bz);
-    float freq = buzz_note_freq(note, octave);
-    if (freq == 0) {
+
+    if (freq < 0)
+        return ESP_ERR_INVALID_ARG;
+
+    if (freq == 0) 
+     {
         delay_s(duration_s);
         return buzz_stop(bz);
-    }
+     }
+
     esp_err_t err = ledc_set_freq(LEDC_LOW_SPEED_MODE, bz->timer, freq);
-    if (err != ESP_OK) {
+
+    if (err != ESP_OK)
         return err;
-    }
+
     err = ledc_set_duty(LEDC_LOW_SPEED_MODE, bz->channel, 512);
-    if (err != ESP_OK) {
+    if (err != ESP_OK) 
         return err;
-    }
 
     err = ledc_update_duty(LEDC_LOW_SPEED_MODE, bz->channel);
     if (err != ESP_OK) return err;
@@ -107,15 +107,25 @@ esp_err_t buzz_play_note (buzz_t *bz, note_t note, uint8_t octave, float duratio
     return buzz_stop(bz);
 }
 
+esp_err_t buzz_play_note (buzz_t *bz, note_t note, uint8_t octave, float duration_s) 
+{
+    CHECK_INIT(bz);
+    float freq = buzz_note_freq(note, octave);
+    if (freq < 0) 
+        return ESP_ERR_INVALID_ARG;
+
+    return buzz_play_freq(bz, freq, duration_s);
+}
+
 esp_err_t buzz_play_melody (buzz_t *bz, melody_t *melody, uint32_t count) {
 
     CHECK_INIT(bz);
-    for (uint32_t i = 0; i < count; i++) {
+    for (uint32_t i = 0; i < count; i++) 
+     {
         esp_err_t err = buzz_play_note(bz,melody[i].note, melody[i].octave, melody[i].duration_s);
-        if (err != ESP_OK){
-            printf("Erro ao tocar a nota: %d\n", err);
+        if (err != ESP_OK)
             return err;
-        }
-    }
+     }
+
     return ESP_OK;
 }
