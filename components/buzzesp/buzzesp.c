@@ -54,6 +54,8 @@ esp_err_t buzz_init (buzz_t *bz){
 
 }
 
+#define CHECK_INIT(bz) do { if ((bz) == NULL || (bz->init) != 1)   return ESP_ERR_INVALID_STATE; } while (0)
+
 esp_err_t buzz_deinit (buzz_t *bz)
 {
     CHECK_INIT(bz);
@@ -61,9 +63,6 @@ esp_err_t buzz_deinit (buzz_t *bz)
     bz->init = false;
     return err;
 }
-
-#define CHECK_INIT(bz) do { if ((bz) == NULL || (bz->init) != 1)   return ESP_ERR_INVALID_STATE; } while (0)
-
 
 esp_err_t buzz_stop (buzz_t *bz)
 {    
@@ -110,7 +109,7 @@ esp_err_t buzz_play_freq (buzz_t *bz, float freq, float duration_s)
     if (err != ESP_OK)
         return err;
 
-    err = ledc_set_duty(LEDC_LOW_SPEED_MODE, bz->channel, 512);
+    err = ledc_set_duty(LEDC_LOW_SPEED_MODE, bz->channel, 4096);
     if (err != ESP_OK) 
         return err;
 
@@ -144,4 +143,19 @@ esp_err_t buzz_play_melody (buzz_t *bz, melody_t *melody, uint32_t count) {
      }
 
     return ESP_OK;
+}
+
+esp_err_t buzz_beep (buzz_t *bz, float freq, float on_s, float off_s, uint8_t times)
+{
+    CHECK_INIT(bz);
+    for (int i = 0; i < times; i++)
+    {
+        esp_err_t err = buzz_play_freq(bz, freq, on_s);
+        if (err != ESP_OK)
+            return err;
+        err = buzz_pause(bz, off_s);
+        if (err != ESP_OK)
+            return err; 
+    }
+        return buzz_stop(bz);
 }
