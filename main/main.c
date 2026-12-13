@@ -27,10 +27,7 @@ void app_main(void)
     };
 
     //erro = buzz_play_melody(&a, escala, 8);
-    err = buzz_beep(&a, 300, 1.5, 0.8, 5);
-    if (err != ESP_OK) {
-        printf("Erro ao tocar a nota: %d\n", err);
-    }  
+    ESP_ERROR_CHECK(buzz_alert_sucess(&a));
     
     printf("Teste finalizado!\n");
 

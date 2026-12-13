@@ -159,3 +159,31 @@ esp_err_t buzz_beep (buzz_t *bz, float freq, uint32_t on_s, uint32_t off_s, uint
     }
         return buzz_stop(bz);
 }
+
+esp_err_t buzz_alert_ok(buzz_t *bz)
+{
+    esp_err_t err = buzz_play_note(bz, NOTE_E, 5, 90);
+    if (err != ESP_OK) 
+        return err;
+    return buzz_play_note(bz, NOTE_A, 5, 160);
+}
+
+esp_err_t buzz_alert_sucess(buzz_t *bz)
+{
+    esp_err_t err = buzz_play_freq(bz, 523, 100);
+    if (err != ESP_OK)
+        return err;
+    err = buzz_play_freq(bz, 659, 100);
+    if (err != ESP_OK)
+        return err;
+    err = buzz_play_freq(bz, 784, 100);
+    if (err != ESP_OK)
+        return err;
+        
+    return buzz_stop(bz);
+}
+
+esp_err_t buzz_alert_error(buzz_t *bz)
+{
+    return buzz_beep(bz, 300, 150, 80, 3);
+}

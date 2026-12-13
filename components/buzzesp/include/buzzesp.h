@@ -46,4 +46,10 @@ esp_err_t buzz_play_melody (buzz_t *bz, melody_t *melody, uint32_t count);
 
 esp_err_t buzz_beep (buzz_t *bz, float freq, uint32_t on_s, uint32_t off_s, uint8_t times);
 
+esp_err_t buzz_alert_ok (buzz_t *bz);
+
+esp_err_t buzz_alert_error(buzz_t *bz);
+
+esp_err_t buzz_alert_sucess(buzz_t *bz);
+
 #endif /* not BUZZESP_H */
