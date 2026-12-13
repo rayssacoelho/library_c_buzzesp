@@ -12,10 +12,12 @@ static const float freq_notes[18] = {
     466.16, 466.16, 493.88, 0.0
 };
 
-void delay_s (float duration_s) {
-
-    vTaskDelay(pdMS_TO_TICKS(duration_s*1000)); 
-
+void delay_s (float duration_s) 
+{
+    TickType_t ticks = pdMS_TO_TICKS (duration_s * 1000);
+    if (ticks == 0)
+        ticks = 1;
+    vTaskDelay (ticks);
 }
 
 esp_err_t buzz_init (buzz_t *bz){
@@ -25,10 +27,10 @@ esp_err_t buzz_init (buzz_t *bz){
     ledc_timer_config_t buzz_timer =
       {
         .speed_mode = LEDC_LOW_SPEED_MODE,
-        .duty_resolution = LEDC_TIMER_10_BIT,
+        .duty_resolution = LEDC_TIMER_13_BIT,
         .timer_num = bz->timer,
         .freq_hz = 440,
-        .clk_cfg = LEDC_AUTO_CLK,
+        .clk_cfg = LEDC_APB_CLK,
       };
     esp_err_t err = ledc_timer_config (&buzz_timer);
     if (err != ESP_OK)
@@ -52,18 +54,31 @@ esp_err_t buzz_init (buzz_t *bz){
 
 }
 
+esp_err_t buzz_deinit (buzz_t *bz)
+{
+    CHECK_INIT(bz);
+    esp_err_t err = ledc_stop(LEDC_LOW_SPEED_MODE, bz->channel, 0);
+    bz->init = false;
+    return err;
+}
+
 #define CHECK_INIT(bz) do { if ((bz) == NULL || (bz->init) != 1)   return ESP_ERR_INVALID_STATE; } while (0)
 
 
-esp_err_t buzz_stop (buzz_t *bz){
-    
+esp_err_t buzz_stop (buzz_t *bz)
+{    
     CHECK_INIT(bz);
     esp_err_t err = ledc_set_duty(LEDC_LOW_SPEED_MODE, bz->channel, 0);
-    if (err != ESP_OK) {
+    if (err != ESP_OK) 
         return err;
-    }
+    
     return ledc_update_duty (LEDC_LOW_SPEED_MODE, bz->channel);
+}
 
+esp_err_t buzz_pause (buzz_t *bz, float duration_s)
+{
+    delay_s(duration_s);
+    return buzz_stop(bz);
 }
 
 float buzz_note_freq (note_t note, uint8_t octave) 
@@ -90,7 +105,7 @@ esp_err_t buzz_play_freq (buzz_t *bz, float freq, float duration_s)
         return buzz_stop(bz);
      }
 
-    esp_err_t err = ledc_set_freq(LEDC_LOW_SPEED_MODE, bz->timer, freq);
+    esp_err_t err = ledc_set_freq(LEDC_LOW_SPEED_MODE, bz->timer, lroundf (freq));
 
     if (err != ESP_OK)
         return err;
@@ -125,6 +140,7 @@ esp_err_t buzz_play_melody (buzz_t *bz, melody_t *melody, uint32_t count) {
         esp_err_t err = buzz_play_note(bz,melody[i].note, melody[i].octave, melody[i].duration_s);
         if (err != ESP_OK)
             return err;
+        vTaskDelay(pdMS_TO_TICKS(20));
      }
 
     return ESP_OK;
