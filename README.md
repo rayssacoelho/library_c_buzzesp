@@ -1,4 +1,4 @@
-# buzzesp 🔊🎶
+# buzzesp.c 🔊🎶
 
 Biblioteca em C para controle de buzzers passivos utilizando o ESP32 e o framework ESP-IDF.
 
