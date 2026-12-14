@@ -1,83 +1,318 @@
-| Supported Targets | ESP32 | ESP32-C2 | ESP32-C3 | ESP32-C5 | ESP32-C6 | ESP32-C61 | ESP32-H2 | ESP32-H21 | ESP32-H4 | ESP32-P4 | ESP32-S2 | ESP32-S3 | ESP32-S31 |
-| ----------------- | ----- | -------- | -------- | -------- | -------- | --------- | -------- | --------- | -------- | -------- | -------- | -------- | --------- |
+# buzzesp
 
-# _LEDC Basic Example_
+Biblioteca em C para controle de buzzers passivos utilizando o ESP32 e o framework ESP-IDF.
 
-(See the README.md file in the upper level 'examples' directory for more information about examples.)
+A biblioteca utiliza o periférico **LEDC (LED Control)** para gerar sinais PWM, permitindo reproduzir frequências, notas musicais, melodias e alertas sonoros personalizados.
 
-This example shows how to use the LEDC to generate a PWM signal using the `LOW SPEED` mode.
-To use `HIGH SPEED` mode check if the selected SoC supports this mode.
+## Funcionalidades
 
-## How to use example
+- Inicialização e finalização do buzzer.
+- Reprodução de tons em frequências específicas.
+- Reprodução de notas musicais em diferentes oitavas.
+- Conversão de notas musicais para frequências em Hertz.
+- Reprodução de melodias personalizadas.
+- Geração de sequências de bipes.
+- Alertas sonoros predefinidos para confirmação, sucesso e erro.
+- Controle do silêncio e interrupção da reprodução.
 
-### Hardware Required
+## Requisitos
 
-* A development board with any Espressif SoC (e.g., ESP32-DevKitC, ESP-WROVER-KIT, etc.)
-* A USB cable for power supply and programming
+### Hardware
 
-Connect the GPIO to an oscilloscope to see the generated signal:
+- ESP32.
+- Buzzer passivo.
+- Resistor em série de aproximadamente 100 a 330 Ω.
 
-|ledc channel| GPIO  |
-|:----------:|:-----:|
-| Channel 0  | GPIO2 |
+**Atenção:** a biblioteca foi desenvolvida para buzzer passivo. Buzzers ativos possuem oscilador interno e não permitem controlar adequadamente a frequência do som por meio do PWM.
 
-### Configure the project
+### Software
 
-The example uses fixed PWM frequency of 4 kHz, duty cycle in 50%, and output GPIO pin. To change them, adjust `LEDC_FREQUENCY`, `LEDC_DUTY`, `LEDC_OUTPUT_IO` macros at the top of ledc_basic_example_main.c.
+- ESP-IDF.
+- Driver LEDC.
+- FreeRTOS (utilizado pelo ESP-IDF).
 
-Depending on the selected `LEDC_FREQUENCY`, you will need to change the `LEDC_DUTY_RES`.
+## Instalação
 
-To dynamically set the duty and frequency, you can use the following functions:
+A biblioteca pode ser adicionada como um componente local de um projeto ESP-IDF.
 
-To set the frequency to 2.5 kHZ i.e:
+1. Copie a pasta `buzzesp` para o diretório `components` do seu projeto.
+
+A estrutura deverá ficar semelhante a:
+
+```text
+meu_projeto/
+├── components/
+│   └── buzzesp/
+│       ├── CMakeLists.txt
+│       ├── buzzesp.c
+│       └── include/
+│           └── buzzesp.h
+├── main/
+│   ├── CMakeLists.txt
+│   └── main.c
+├── CMakeLists.txt
+└── sdkconfig
+```
+
+2. No arquivo `CMakeLists.txt` do componente, mantenha as dependências necessárias:
+
+```cmake
+idf_component_register(
+    SRCS "buzzesp.c"
+    INCLUDE_DIRS "include"
+    REQUIRES esp_driver_ledc esp_driver_gpio
+    PRIV_REQUIRES freertos
+)
+```
+
+3. No arquivo `main.c`, inclua a biblioteca:
 
 ```c
-ledc_set_freq(LEDC_MODE, LEDC_TIMER, 2500);
+#include "buzzesp.h"
 ```
 
-Now set the duty to 100% i.e:
+## Conexão do hardware
+
+Conecte o buzzer passivo a um GPIO do ESP32, utilizando um resistor em série.
+
+Exemplo:
+
+| Buzzer | ESP32 |
+|---|---|
+| Terminal positivo | GPIO configurado |
+| Terminal negativo | GND |
+
+O resistor deve ser conectado em série com o buzzer.
+
+
+## Como utilizar
+
+### 1. Inicialização
+
+Antes de utilizar as funções de reprodução, é necessário configurar e inicializar o buzzer.
 
 ```c
-ledc_set_duty(LEDC_MODE, LEDC_CHANNEL, 8192);
-ledc_update_duty(LEDC_MODE, LEDC_CHANNEL);
+#include "buzzesp.h"
+
+static buzz_t buzzer = {
+    .gpio = GPIO_NUM_25,
+    .timer = LEDC_TIMER_0,
+    .channel = LEDC_CHANNEL_0,
+    .init = false
+};
+
+void app_main(void)
+{
+    esp_err_t err = buzz_init(&buzzer);
+
+    if (err == ESP_OK) {
+        // Buzzer inicializado com sucesso.
+    }
+}
 ```
 
-To change the duty cycle you need to calculate the duty range according to the duty resolution.
+A estrutura `buzz_t` armazena as configurações necessárias para controlar o buzzer:
 
-If duty resolution is 13 bits:
+| Campo | Descrição |
+|---|---|
+| `gpio` | GPIO conectado ao buzzer. |
+| `timer` | Timer utilizado pelo periférico LEDC. |
+| `channel` | Canal LEDC utilizado. |
+| `init` | Indica se o buzzer foi inicializado. |
 
-Duty range: `0 to (2 ** 13) = 8191` where 0 is 0% and 8192 is 100%.
+### 2. Reprodução de uma frequência
 
-### Build and Flash
+Para reproduzir um som em uma frequência específica, utilize `buzz_play_freq()`.
 
-* [ESP-IDF Getting Started Guide](https://idf.espressif.com/)
-
-Build the project and flash it to the board, then run monitor tool to view serial output:
-
-```bash
-idf.py -p PORT flash monitor
+```c
+buzz_play_freq(&buzzer, 1000, 500);
 ```
 
-(To exit the serial monitor, type ``Ctrl-]``.)
+Nesse exemplo, o buzzer reproduz um tom de 1000 Hz durante 500 ms.
 
-See the Getting Started Guide for full steps to configure and use ESP-IDF to build projects.
+### 3. Reprodução de notas musicais
 
-## Example Output
+A biblioteca possui uma enumeração `note_t` com as notas musicais:
 
-Running this example, you will see the PWM signal with a duty cycle of 50%.
+| Constante | Nota |
+|---|---|
+| `NOTE_C` | Dó |
+| `NOTE_CS` | Dó sustenido |
+| `NOTE_DB` | Ré bemol |
+| `NOTE_D` | Ré |
+| `NOTE_DS` | Ré sustenido |
+| `NOTE_EB` | Mi bemol |
+| `NOTE_E` | Mi |
+| `NOTE_F` | Fá |
+| `NOTE_FS` | Fá sustenido |
+| `NOTE_GB` | Sol bemol |
+| `NOTE_G` | Sol |
+| `NOTE_GS` | Sol sustenido |
+| `NOTE_AB` | Lá bemol |
+| `NOTE_A` | Lá |
+| `NOTE_AS` | Lá sustenido |
+| `NOTE_BB` | Si bemol |
+| `NOTE_B` | Si |
+| `PAUSE` | Silêncio |
 
-![PWM](image/ledc_pwm_signal.png)
+Para reproduzir uma nota, utilize:
 
-## Troubleshooting
+```c
+buzz_play_note(&buzzer, NOTE_A, 4, 500);
+```
 
-* Duty Resolution
+O exemplo reproduz a nota Lá da quarta oitava durante 500 ms (440 Hz).
 
-    * If you get the following error log `ledc: requested frequency and duty resolution can not be achieved, try reducing freq_hz or duty_resolution.` you need to change the `LEDC_DUTY_RES` to a lower resolution and change the range of the duty.
+A biblioteca aceita oitavas de 0 a `BUZZ_MAX_OCTAVE` (8).
 
-* Programming fail
+### 4. Conversão de notas em frequências
 
-    * Hardware connection is not correct: run `idf.py -p PORT monitor`, and reboot your board to see if there are any output logs.
-    * The baud rate for downloading is too high: lower your baud rate in the `menuconfig` menu, and try again.
+A função `buzz_note_freq()` permite consultar a frequência correspondente a uma nota musical sem precisar inicializar um buzzer.
 
-For any technical queries, please open an [issue](https://github.com/espressif/esp-idf/issues) on GitHub. We will get back to you soon.
-# library_c_buzzesp
+```c
+float freq = buzz_note_freq(NOTE_A, 4);
+```
+
+O resultado será aproximadamente 440 Hz.
+
+A função retorna:
+
+- Frequência correspondente à nota, em Hz.
+- `0` para `PAUSE`.
+- `-1` quando a nota ou a oitava informada é inválida.
+
+### 5. Reprodução de melodias
+
+A biblioteca permite criar melodias utilizando a estrutura `melody_t`.
+
+Cada elemento representa uma nota, sua oitava e sua duração.
+
+```c
+melody_t musica[] = {
+    {NOTE_C, 5, 300},
+    {NOTE_E, 5, 300},
+    {NOTE_G, 5, 500},
+    {PAUSE, 0, 200},
+    {NOTE_G, 5, 500}
+};
+
+buzz_play_melody(
+    &buzzer,
+    musica,
+    sizeof(musica) / sizeof(musica[0])
+);
+```
+
+A função reproduz as notas sequencialmente, inserindo um intervalo de 20 ms entre os elementos da melodia.
+
+### 6. Reprodução de bipes
+
+Para gerar uma sequência de bipes, utilize `buzz_beep()`.
+
+```c
+buzz_beep(&buzzer, 1000, 150, 100, 3);
+```
+
+Parâmetros:
+
+| Parâmetro | Valor | Descrição |
+|---|---:|---|
+| `freq` | 1000 | Frequência em Hz. |
+| `on_ms` | 150 | Duração de cada bipe em ms. |
+| `off_ms` | 100 | Intervalo de silêncio em ms. |
+| `times` | 3 | Quantidade de bipes. |
+
+Nesse exemplo, serão reproduzidos três bipes de 1000 Hz.
+
+### 7. Alertas sonoros
+
+A biblioteca possui três alertas predefinidos:
+
+| Função | Comportamento |
+|---|---|
+| `buzz_alert_ok()` | Duas notas ascendentes: Mi5 e Lá5. |
+| `buzz_alert_success()` | Três notas ascendentes: Dó5, Mi5 e Sol5. |
+| `buzz_alert_error()` | Três bipes graves de 300 Hz. |
+
+Exemplo:
+
+```c
+buzz_alert_ok(&buzzer);
+buzz_alert_success(&buzzer);
+buzz_alert_error(&buzzer);
+```
+
+### 8. Interrupção e finalização
+
+Para interromper imediatamente a reprodução, utilize:
+
+```c
+buzz_stop(&buzzer);
+```
+
+Para finalizar a utilização do buzzer e liberar o canal LEDC:
+
+```c
+buzz_deinit(&buzzer);
+```
+
+Após a finalização, o buzzer poderá ser inicializado novamente utilizando `buzz_init()`.
+
+## Referência das funções
+
+| Função | Descrição |
+|---|---|
+| `buzz_init()` | Inicializa o buzzer e configura o LEDC. |
+| `buzz_deinit()` | Finaliza o buzzer. |
+| `buzz_stop()` | Interrompe a reprodução. |
+| `buzz_pause()` | Executa uma pausa silenciosa. |
+| `buzz_note_freq()` | Retorna a frequência de uma nota musical. |
+| `buzz_play_freq()` | Reproduz uma frequência específica. |
+| `buzz_play_note()` | Reproduz uma nota musical. |
+| `buzz_play_melody()` | Reproduz uma sequência de notas. |
+| `buzz_beep()` | Reproduz uma sequência de bipes. |
+| `buzz_alert_ok()` | Reproduz o alerta de confirmação. |
+| `buzz_alert_error()` | Reproduz o alerta de erro. |
+| `buzz_alert_success()` | Reproduz o alerta de sucesso. |
+
+## Considerações importantes
+
+- Todas as durações são expressas em milissegundos.
+- As funções de reprodução são bloqueantes: a tarefa que as executa aguarda até o término do som.
+- A resolução das esperas depende do tick do FreeRTOS.
+- A biblioteca não é thread-safe. Não utilize o mesmo buzzer simultaneamente em diferentes tarefas.
+- Buzzers que compartilham o mesmo timer LEDC também compartilham a frequência configurada. Utilize timers diferentes quando precisar reproduzir frequências independentes.
+- A resolução PWM utilizada é de 13 bits, com duty cycle de 50% durante a reprodução.
+
+## Tratamento de erros
+
+As funções retornam valores do tipo `esp_err_t`.
+
+| Retorno | Significado |
+|---|---|
+| `ESP_OK` | Operação realizada com sucesso. |
+| `ESP_ERR_INVALID_ARG` | Argumento inválido. |
+| `ESP_ERR_INVALID_STATE` | Buzzer não inicializado. |
+| Outros erros | Erros retornados pelo driver LEDC. |
+
+## Estrutura do projeto
+
+```text
+buzzesp/
+├── CMakeLists.txt
+├── buzzesp.c
+└── include/
+    └── buzzesp.h
+```
+
+- `buzzesp.h`: declarações públicas, estruturas, enumerações e protótipos das funções.
+- `buzzesp.c`: implementação das funcionalidades da biblioteca.
+- `CMakeLists.txt`: configuração e dependências do componente no ESP-IDF.
+
+## Licença
+
+xxx
+
+---
+
+Desenvolvido por **Rayssa Coelho**.
