@@ -83,6 +83,7 @@ Exemplo:
 | Terminal negativo | GND |
 
 O resistor deve ser conectado em série com o buzzer.
+<img width="807" height="424" alt="Captura de tela de 2026-12-13 22-37-31" src="https://github.com/user-attachments/assets/23cfa12a-521a-4167-b37b-df2e8da3393d" />
 
 
 ## Como utilizar
