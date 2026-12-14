@@ -86,7 +86,7 @@ esp_err_t buzz_init (buzz_t * bz);
 
 /* Libera BZ: para o canal do LEDC e marca o buzzer como não
    inicializado.  Ele pode ser inicializado de novo com buzz_init.  */
-esp_err_t buzzdeinit(buzz_t *bz);
+esp_err_t buzz_deinit(buzz_t *bz);
 
 /* Silencia BZ imediatamente.  As funções de som já fazem isso ao
    terminar, então só é preciso para interromper um som.  */
@@ -130,7 +130,7 @@ esp_err_t buzz_beep (buzz_t *bz, float freq, uint32_t on_s, uint32_t off_s, uint
    buzz_alert_ok       Duas notas curtas ascendentes (Mi5, Lá5).
    buzz_alert_success  Três notas ascendentes (Dó5, Mi5, Sol5).
    buzz_alert_error    Três bipes graves de 300 Hz.  */
-   
+
 esp_err_t buzz_alert_ok (buzz_t *bz);
 
 esp_err_t buzz_alert_error(buzz_t *bz);
