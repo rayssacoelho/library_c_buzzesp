@@ -1,0 +1,513 @@
+\documentclass[12pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern}
+\usepackage{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{float}
+\usepackage{hyperref}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+
+\geometry{a4paper,left=2.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\definecolor{codebg}{RGB}{246,246,246}
+\definecolor{codeblue}{RGB}{30,70,145}
+\definecolor{codegreen}{RGB}{35,120,70}
+
+\lstdefinestyle{cstyle}{
+ language=C,
+ backgroundcolor=\color{codebg},
+ basicstyle=\ttfamily\small,
+ keywordstyle=\color{codeblue}\bfseries,
+ commentstyle=\color{codegreen},
+ numbers=left,
+ numberstyle=\tiny,
+ numbersep=8pt,
+ breaklines=true,
+ frame=single,
+ tabsize=4,
+ showstringspaces=false
+}
+\lstset{style=cstyle}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Documentação técnica}
+\rhead{Biblioteca buzzesp}
+\cfoot{\thepage}
+
+\title{\textbf{Documentação Técnica}\\[0.3cm]\Large Biblioteca \texttt{buzzesp}}
+\author{Rayssa Coelho}
+\date{\today}
+
+\begin{document}
+\maketitle
+\begin{center}
+\textit{Biblioteca em C para controle de buzzers passivos utilizando ESP32 e ESP-IDF.}
+\end{center}
+\tableofcontents
+\newpage
+
+\section{Apresentação da biblioteca}
+
+A \texttt{buzzesp} é uma biblioteca em linguagem C para controlar um buzzer passivo conectado a um microcontrolador ESP32. Sua implementação utiliza o periférico LEDC (\textit{LED Control}) do ESP-IDF para gerar sinais PWM com frequência configurável.
+
+A interface oferece funções para reproduzir tons de frequência definida, notas musicais, melodias, sequências de bipes e alertas sonoros predefinidos.
+
+\subsection{Características principais}
+\begin{itemize}
+    \item Geração de onda quadrada com ciclo de trabalho de 50\%.
+    \item Utilização do periférico LEDC em modo de baixa velocidade.
+    \item Resolução PWM configurada em 13 bits.
+    \item Reprodução de frequências, notas, melodias e bipes.
+    \item Alertas prontos para confirmação, sucesso e erro.
+    \item Controle de inicialização, silêncio e finalização do buzzer.
+\end{itemize}
+
+\section{Requisitos e dependências}
+
+\subsection{Hardware}
+\begin{itemize}
+    \item Placa ESP32-WROOM-32 compatível com o projeto;
+    \item buzzer passivo;
+    \item resistor em série de aproximadamente 100 a 330 $\Omega$;
+    \item fios para conexão.
+\end{itemize}
+
+A biblioteca destina-se a buzzers passivos. Um buzzer ativo possui oscilador próprio e, em geral, não permite controlar o tom da mesma maneira por meio da frequência PWM.
+
+\subsection{Software}
+A biblioteca foi desenvolvida para o framework ESP-IDF e utiliza o driver LEDC, além dos recursos de temporização do FreeRTOS.
+
+As dependências declaradas no componente são:
+\begin{itemize}
+    \item \texttt{esp\_driver\_ledc};
+    \item \texttt{esp\_driver\_gpio};
+    \item \texttt{freertos} (dependência privada).
+\end{itemize}
+
+\section{Organização dos arquivos}
+
+O componente da biblioteca está organizado da seguinte maneira:
+\begin{lstlisting}
+components/
+  buzzesp/
+    CMakeLists.txt
+    buzzesp.c
+    include/
+      buzzesp.h
+\end{lstlisting}
+
+\begin{description}[leftmargin=3.2cm,style=nextline]
+    \item[\texttt{buzzesp.h}] Declara as estruturas, enumerações, constantes e protótipos públicos.
+    \item[\texttt{buzzesp.c}] Contém a implementação das funções da biblioteca.
+    \item[\texttt{CMakeLists.txt}] Registra o componente e suas dependências no sistema de build do ESP-IDF.
+\end{description}
+
+\section{Conexão do hardware}
+
+A montagem de referência utiliza um GPIO do ESP32, um buzzer passivo e um resistor em série. No exemplo de aplicação incluído no projeto, o buzzer está associado ao GPIO 14.
+
+\begin{figure}[H]
+    \centering
+    \IfFileExists{images/circuit_example.png}{
+      \includegraphics[width=0.88\textwidth]{images/circuit_example.png}
+    }{
+      
+    }
+    \caption{Ligação de referência do buzzer ao ESP32.}
+    \label{fig:hardware}
+\end{figure}
+
+O buzzer deve ser ligado entre o GPIO configurado e o GND, com um resistor em série. O valor recomendado no cabeçalho da biblioteca é de aproximadamente 100 a 330 $\Omega$.
+
+\subsection{Simulação}
+O circuito pode ser consultado na simulação compartilhada no Wokwi:
+\begin{center}
+\url{https://wokwi.com/projects/483344499961510913}
+\end{center}
+
+\section{Configuração e funcionamento}
+
+A função de inicialização configura um timer e um canal do LEDC utilizando os valores informados na estrutura \texttt{buzz\_t}. O timer é configurado em modo \texttt{LEDC\_LOW\_SPEED\_MODE}, com resolução de 13 bits e clock APB.
+
+Durante a reprodução, a biblioteca configura a frequência solicitada e aplica duty cycle de 4096, correspondente a 50\% de uma faixa de 13 bits (8192 níveis). Ao terminar o som, o duty cycle é levado a zero para silenciar o buzzer.
+
+A implementação utiliza esperas do FreeRTOS. Portanto, as funções que reproduzem sons bloqueiam a tarefa que as chamou durante a duração solicitada. A resolução efetiva da espera depende do tick configurado no FreeRTOS; quando a conversão resulta em zero ticks, a implementação utiliza pelo menos um tick.
+
+\subsection{Faixa de frequência}
+O cabeçalho informa que, com a resolução configurada, o driver LEDC aceita aproximadamente frequências entre 10 Hz e 9,7 kHz. A faixa efetiva depende da configuração do periférico e o driver pode retornar erro para frequências que não consegue gerar. O buzzer também pode apresentar baixo rendimento em frequências muito baixas.
+
+\section{Estruturas de dados}
+
+\subsection{\texttt{buzz\_t}}
+
+A estrutura \texttt{buzz\_t} representa a configuração de um buzzer.
+
+\begin{lstlisting}
+typedef struct {
+    gpio_num_t     gpio;
+    ledc_timer_t   timer;
+    ledc_channel_t channel;
+    bool           init;
+} buzz_t;
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{3cm}p{3cm}p{8cm}}
+\toprule
+\textbf{Campo} & \textbf{Tipo} & \textbf{Descrição}\\
+\midrule
+\texttt{gpio} & \texttt{gpio\_num\_t} & Pino de saída ao qual o buzzer está conectado.\\
+\texttt{timer} & \texttt{ledc\_timer\_t} & Timer LEDC utilizado para gerar a frequência.\\
+\texttt{channel} & \texttt{ledc\_channel\_t} & Canal LEDC associado ao pino.\\
+\texttt{init} & \texttt{bool} & Estado de inicialização, atualizado pelas funções da biblioteca.\\
+\bottomrule
+\end{tabular}
+\caption{Campos da estrutura \texttt{buzz\_t}.}
+\end{table}
+
+O usuário preenche os campos \texttt{gpio}, \texttt{timer} e \texttt{channel} antes de chamar \texttt{buzz\_init()}. O campo \texttt{init} deve começar falso e não deve ser alterado manualmente.
+
+\subsection{\texttt{melody\_t}}
+
+A estrutura \texttt{melody\_t} representa um elemento de uma melodia.
+
+\begin{lstlisting}
+typedef struct {
+    note_t note;
+    uint8_t octave;
+    float duration_ms;
+} melody_t;
+\end{lstlisting}
+
+\begin{table}[H]
+\centering
+\begin{tabular}{p{3cm}p{3cm}p{8cm}}
+\toprule
+\textbf{Campo} & \textbf{Tipo} & \textbf{Descrição}\\
+\midrule
+\texttt{note} & \texttt{note\_t} & Nota musical ou pausa.\\
+\texttt{octave} & \texttt{uint8\_t} & Oitava da nota; ignorada quando a nota é \texttt{PAUSE}.\\
+\texttt{duration\_ms} & \texttt{float} & Duração do elemento em milissegundos.\\
+\bottomrule
+\end{tabular}
+\caption{Campos da estrutura \texttt{melody\_t}.}
+\end{table}
+
+\section{Enumerações e constantes}
+
+\subsection{\texttt{note\_t}}
+
+A enumeração \texttt{note\_t} representa as notas musicais disponíveis:
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+\textbf{Símbolo} & \textbf{Nota} & \textbf{Símbolo} & \textbf{Nota}\\
+\midrule
+\texttt{NOTE\_C} & Dó & \texttt{NOTE\_G} & Sol\\
+\texttt{NOTE\_CS} & Dó sustenido & \texttt{NOTE\_GS} & Sol sustenido\\
+\texttt{NOTE\_DB} & Ré bemol & \texttt{NOTE\_AB} & Lá bemol\\
+\texttt{NOTE\_D} & Ré & \texttt{NOTE\_A} & Lá\\
+\texttt{NOTE\_DS} & Ré sustenido & \texttt{NOTE\_AS} & Lá sustenido\\
+\texttt{NOTE\_EB} & Mi bemol & \texttt{NOTE\_BB} & Si bemol\\
+\texttt{NOTE\_E} & Mi & \texttt{NOTE\_B} & Si\\
+\texttt{NOTE\_F} & Fá & \texttt{NOTE\_FS} & Fá sustenido\\
+\texttt{NOTE\_GB} & Sol bemol & \texttt{PAUSE} & Silêncio\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+O sufixo \texttt{S} representa sustenido e o sufixo \texttt{B} representa bemol. As notas enarmônicas, como \texttt{NOTE\_CS} e \texttt{NOTE\_DB}, correspondem à mesma frequência.
+
+\subsection{\texttt{BUZZ\_MAX\_OCTAVE}}
+
+A constante \texttt{BUZZ\_MAX\_OCTAVE} possui valor 8. A biblioteca aceita oitavas de 0 a 8. A quarta oitava contém a nota Lá de 440 Hz.
+
+\section{Referência das funções}
+
+As funções públicas são declaradas em \texttt{buzzesp.h}. As durações são expressas em milissegundos, salvo indicação em contrário.
+
+\subsection{\texttt{buzz\_init()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+esp_err_t buzz_init(buzz_t *bz);
+\end{lstlisting}
+
+\textbf{Descrição:} configura o timer e o canal LEDC associados à estrutura, utilizando resolução de 13 bits e clock APB. O buzzer começa em silêncio e o campo \texttt{init} é marcado como verdadeiro após a configuração bem-sucedida.
+
+\textbf{Parâmetros:}
+\begin{itemize}
+    \item \texttt{bz}: ponteiro para a estrutura de configuração do buzzer.
+\end{itemize}
+
+\textbf{Retorno:} \texttt{ESP\_OK} em caso de sucesso; \texttt{ESP\_ERR\_INVALID\_ARG} se o ponteiro for nulo; ou erro retornado pelo driver LEDC.
+
+\subsection{\texttt{buzz\_deinit()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+esp_err_t buzz_deinit(buzz_t *bz);
+\end{lstlisting}
+
+\textbf{Descrição:} interrompe o canal LEDC, coloca o pino em nível baixo e marca a estrutura como não inicializada. O buzzer pode ser inicializado novamente com \texttt{buzz\_init()}.
+
+\textbf{Parâmetros:} \texttt{bz}, ponteiro para a estrutura do buzzer.
+
+\textbf{Retorno:} \texttt{ESP\_OK} ou erro do driver. Se o buzzer não estiver inicializado, retorna \texttt{ESP\_ERR\_INVALID\_STATE}.
+
+\subsection{\texttt{buzz\_stop()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+esp_err_t buzz_stop(buzz_t *bz);
+\end{lstlisting}
+
+\textbf{Descrição:} silencia imediatamente o buzzer, configurando o duty cycle do canal LEDC para zero.
+
+\textbf{Parâmetros:} \texttt{bz}, ponteiro para a estrutura do buzzer.
+
+\textbf{Retorno:} \texttt{ESP\_OK}, erro de estado ou erro do driver LEDC.
+
+\subsection{\texttt{buzz\_pause()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+esp_err_t buzz_pause(buzz_t *bz, uint32_t duration_ms);
+\end{lstlisting}
+
+\textbf{Descrição:} aguarda o intervalo informado e, ao final, chama \texttt{buzz\_stop()}. A espera bloqueia a tarefa chamadora.
+
+\textbf{Parâmetros:}
+\begin{itemize}
+    \item \texttt{bz}: ponteiro para a estrutura do buzzer;
+    \item \texttt{duration\_ms}: duração da pausa em milissegundos.
+\end{itemize}
+
+\textbf{Retorno:} resultado de \texttt{buzz\_stop()}.
+
+\subsection{\texttt{buzz\_note\_freq()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+float buzz_note_freq(note_t note, uint8_t octave);
+\end{lstlisting}
+
+\textbf{Descrição:} calcula a frequência, em Hertz, correspondente à nota e à oitava informadas. A tabela interna utiliza as frequências da quarta oitava; cada oitava acima dobra a frequência e cada oitava abaixo divide a frequência por dois.
+
+\textbf{Parâmetros:}
+\begin{itemize}
+    \item \texttt{note}: nota musical definida em \texttt{note\_t};
+    \item \texttt{octave}: oitava entre 0 e \texttt{BUZZ\_MAX\_OCTAVE}.
+\end{itemize}
+
+\textbf{Retorno:} frequência em Hz; zero para \texttt{PAUSE}; ou -1 para nota/oitava inválida. A função não acessa o hardware e pode ser utilizada sem inicializar um buzzer.
+
+\subsection{\texttt{buzz\_play\_freq()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+esp_err_t buzz_play_freq(buzz_t *bz,
+                         float freq,
+                         uint32_t duration_ms);
+\end{lstlisting}
+
+\textbf{Descrição:} reproduz um tom na frequência informada durante o intervalo especificado. A frequência é arredondada para o inteiro mais próximo antes de ser enviada ao driver LEDC. Ao terminar, o buzzer é silenciado. Uma frequência igual a zero representa silêncio durante a duração indicada.
+
+\textbf{Parâmetros:}
+\begin{itemize}
+    \item \texttt{bz}: ponteiro para a estrutura do buzzer;
+    \item \texttt{freq}: frequência em Hertz;
+    \item \texttt{duration\_ms}: duração em milissegundos.
+\end{itemize}
+
+\textbf{Retorno:} \texttt{ESP\_OK} em caso de sucesso; \texttt{ESP\_ERR\_INVALID\_STATE} se não inicializado; \texttt{ESP\_ERR\_INVALID\_ARG} para frequência negativa; ou erro do driver LEDC.
+
+\subsection{\texttt{buzz\_play\_note()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+esp_err_t buzz_play_note(buzz_t *bz, note_t note,
+                         uint8_t octave,
+                         uint32_t duration_ms);
+\end{lstlisting}
+
+\textbf{Descrição:} converte a nota e a oitava em frequência por meio de \texttt{buzz\_note\_freq()} e reproduz o resultado. Para \texttt{PAUSE}, aguarda o tempo informado sem emitir som.
+
+\textbf{Parâmetros:}
+\begin{itemize}
+    \item \texttt{bz}: ponteiro para a estrutura do buzzer;
+    \item \texttt{note}: nota musical;
+    \item \texttt{octave}: oitava da nota;
+    \item \texttt{duration\_ms}: duração em milissegundos.
+\end{itemize}
+
+\textbf{Retorno:} \texttt{ESP\_OK} ou o erro produzido pela validação/rotina de reprodução.
+
+\subsection{\texttt{buzz\_play\_melody()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+esp_err_t buzz_play_melody(buzz_t *bz,
+                           melody_t *melody,
+                           uint32_t count);
+\end{lstlisting}
+
+\textbf{Descrição:} reproduz sequencialmente os elementos do vetor de melodias. Após cada elemento, insere um intervalo de silêncio de 20 ms. A execução é interrompida no primeiro erro.
+
+\textbf{Parâmetros:}
+\begin{itemize}
+    \item \texttt{bz}: ponteiro para a estrutura do buzzer;
+    \item \texttt{melody}: vetor de elementos \texttt{melody\_t};
+    \item \texttt{count}: quantidade de elementos do vetor.
+\end{itemize}
+
+\textbf{Retorno:} \texttt{ESP\_OK} se todos os elementos forem processados; \texttt{ESP\_ERR\_INVALID\_ARG} se \texttt{melody} for nulo; ou o primeiro erro encontrado durante a reprodução.
+
+\subsection{\texttt{buzz\_beep()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+esp_err_t buzz_beep(buzz_t *bz, float freq,
+                    uint32_t on_s, uint32_t off_s,
+                    uint8_t times);
+\end{lstlisting}
+
+\textbf{Descrição:} reproduz uma sequência de bipes na frequência informada. Cada bipe permanece ativo durante \texttt{on\_s} e é seguido por silêncio durante \texttt{off\_s}. O parâmetro \texttt{times} define a quantidade de repetições. Apesar dos nomes \texttt{on\_s} e \texttt{off\_s} na declaração do cabeçalho, a implementação utiliza esses valores como milissegundos.
+
+\textbf{Parâmetros:}
+\begin{itemize}
+    \item \texttt{bz}: ponteiro para a estrutura do buzzer;
+    \item \texttt{freq}: frequência dos bipes em Hz;
+    \item \texttt{on\_s}: duração de cada bipe, em milissegundos;
+    \item \texttt{off\_s}: duração do intervalo silencioso, em milissegundos;
+    \item \texttt{times}: quantidade de bipes.
+\end{itemize}
+
+\textbf{Retorno:} \texttt{ESP\_OK} ou o primeiro erro encontrado nas chamadas internas. Com \texttt{times} igual a zero, a função termina silenciando o buzzer.
+
+\subsection{\texttt{buzz\_alert\_ok()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+esp_err_t buzz_alert_ok(buzz_t *bz);
+\end{lstlisting}
+
+\textbf{Descrição:} reproduz duas notas curtas ascendentes: Mi na quinta oitava durante 90 ms e Lá na quinta oitava durante 160 ms.
+
+\textbf{Parâmetros:} \texttt{bz}, ponteiro para a estrutura do buzzer.
+
+\textbf{Retorno:} \texttt{ESP\_OK} ou o primeiro erro ocorrido durante a reprodução.
+
+\subsection{\texttt{buzz\_alert\_success()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+esp_err_t buzz_alert_success(buzz_t *bz);
+\end{lstlisting}
+
+\textbf{Descrição:} reproduz três tons ascendentes correspondentes a Dó5 (523 Hz), Mi5 (659 Hz) e Sol5 (784 Hz), cada um com duração de 100 ms.
+
+\textbf{Parâmetros:} \texttt{bz}, ponteiro para a estrutura do buzzer.
+
+\textbf{Retorno:} \texttt{ESP\_OK} ou o primeiro erro ocorrido durante a reprodução.
+
+\subsection{\texttt{buzz\_alert\_error()}}
+
+\textbf{Assinatura:}
+\begin{lstlisting}
+esp_err_t buzz_alert_error(buzz_t *bz);
+\end{lstlisting}
+
+\textbf{Descrição:} reproduz três bipes de 300 Hz, cada um com 150 ms de duração e seguido por 80 ms de silêncio.
+
+\textbf{Parâmetros:} \texttt{bz}, ponteiro para a estrutura do buzzer.
+
+\textbf{Retorno:} resultado da execução de \texttt{buzz\_beep()}.
+
+\section{Exemplo de utilização}
+
+O projeto contém um exemplo em \texttt{main/main.c}. O trecho abaixo mostra a inicialização do buzzer no GPIO 14 e a reprodução de uma nota:
+
+\begin{lstlisting}
+#include <stdio.h>
+#include "buzzesp.h"
+
+void app_main(void)
+{
+    buzz_t buzzer = {
+        .gpio = GPIO_NUM_14,
+        .timer = LEDC_TIMER_0,
+        .channel = LEDC_CHANNEL_0
+    };
+
+    esp_err_t err = buzz_init(&buzzer);
+
+    if (err == ESP_OK) {
+        buzz_play_note(&buzzer, NOTE_A, 4, 500);
+        buzz_deinit(&buzzer);
+    }
+}
+\end{lstlisting}
+
+\subsection{Exemplo de melodia}
+
+Cada elemento do vetor informa a nota, a oitava e a duração em milissegundos:
+
+\begin{lstlisting}
+melody_t escala[] = {
+    {NOTE_C, 4, 300},
+    {NOTE_D, 4, 300},
+    {NOTE_E, 4, 300},
+    {NOTE_F, 4, 300},
+    {NOTE_G, 4, 300},
+    {NOTE_A, 4, 300},
+    {NOTE_B, 4, 300},
+    {NOTE_C, 5, 300},
+    {PAUSE, 0, 300}
+};
+
+buzz_play_melody(&buzzer, escala,
+                 sizeof(escala) / sizeof(escala[0]));
+\end{lstlisting}
+
+\section{Códigos de erro e limitações}
+
+As funções que controlam o hardware utilizam o tipo \texttt{esp\_err\_t}. Os principais estados descritos na implementação são:
+
+\begin{itemize}
+    \item \texttt{ESP\_OK}: operação concluída;
+    \item \texttt{ESP\_ERR\_INVALID\_ARG}: argumento inválido;
+    \item \texttt{ESP\_ERR\_INVALID\_STATE}: buzzer nulo ou ainda não inicializado nas funções que exigem inicialização;
+    \item outros códigos: erros repassados pelo driver LEDC.
+\end{itemize}
+
+\subsection{Bloqueio das tarefas}
+As funções de reprodução e pausa utilizam esperas do FreeRTOS e bloqueiam a tarefa chamadora até o fim da operação. Portanto, devem ser consideradas ao definir o fluxo de execução da aplicação.
+
+\subsection{Concorrência}
+A biblioteca não é thread-safe. O mesmo buzzer não deve ser controlado simultaneamente por duas tarefas.
+
+\subsection{Compartilhamento de timer}
+Canais que compartilham um mesmo timer LEDC também compartilham a frequência configurada. Se dois buzzers precisarem reproduzir frequências diferentes ao mesmo tempo, devem utilizar timers distintos.
+
+\section{Referências}
+
+\begin{itemize}
+    \item GNU Coding Standards: \url{https://www.gnu.org/prep/standards/standards.html}
+    \item Documentação do ESP-IDF: \url{https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/peripherals/ledc.html}
+    \item Publicação base sobre notas musicais e frequências: \url{https://mixbutton.com/music-tools/frequency-and-pitch/music-note-to-frequency-chart}
+    \item Substack sobre Enums and Typedef in C Explained: \url{https://alexanderobregon.substack.com/p/enums-and-typedef-in-c-explained}
+    \item Simulação do circuito no Wokwi: \url{https://wokwi.com/projects/483344499961510913}
+\end{itemize}
+
+\end{document}
