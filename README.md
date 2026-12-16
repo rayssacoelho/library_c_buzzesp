@@ -312,7 +312,7 @@ buzzesp/
 
 ## Licença
 
-xxx
+MIT License
 
 ---
 
